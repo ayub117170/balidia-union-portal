@@ -7,6 +7,20 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-949ZTJ4C79"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-949ZTJ4C79');
+  </script>
+
+  <!-- Firebase Compat SDK (Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     body { font-family: 'Hind Siliguri', sans-serif; background: #f3f6f4; }
     .hero-grad { background: linear-gradient(135deg, #065f46 0%, #047857 60%, #0f766e 100%); }
@@ -17,7 +31,6 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col pb-12">
 
-  <!-- সবার উপরে ছোট ক্রেডিট লাইন -->
   <div class="bg-emerald-950 text-emerald-100 text-[11px] px-4 py-1 text-center tracking-wide">
     ক্রেডিট বাই মোঃ আইয়ুব আলী
   </div>
@@ -46,7 +59,6 @@
         </p>
       </div>
 
-      <!-- সবার উপরে মেহেদী হাসান রাজিবের কার্ড -->
       <div onclick="showSection('candidate')" class="bg-white p-5 rounded-2xl border-2 border-emerald-200 shadow-sm cursor-pointer card-hover flex items-center gap-4">
         <div id="homeCandidateAvatar" class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-3xl font-bold shrink-0 overflow-hidden">ম</div>
         <div>
@@ -134,7 +146,7 @@
             <span>পরিচয় গোপন রাখুন</span>
           </label>
           <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-6 py-2.5 rounded-xl">মতামত জমা দিন</button>
-          <p id="reportMsg" class="text-sm text-emerald-700 font-semibold hidden">মতামত সংরক্ষিত হয়েছে!</p>
+          <p id="reportMsg" class="text-sm text-emerald-700 font-semibold hidden"></p>
         </form>
       </div>
     </section>
@@ -162,7 +174,7 @@
           <input id="vPhone" required type="tel" placeholder="01XXXXXXXXX" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
           <input id="vAddress" required type="text" placeholder="গ্রাম ও ওয়ার্ড" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
           <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-6 py-2.5 rounded-xl">আবেদন জমা দিন</button>
-          <p id="volMsg" class="text-sm text-emerald-700 font-semibold hidden">আবেদন জমা হয়েছে!</p>
+          <p id="volMsg" class="text-sm text-emerald-700 font-semibold hidden"></p>
         </form>
       </div>
     </section>
@@ -245,7 +257,6 @@
     <div id="footerCredit" class="text-emerald-800 font-medium"></div>
   </footer>
 
-  <!-- সব পেজের একদম নিচে ফিক্সড ছোট ক্রেডিট বার -->
   <div id="fixedBottomCredit" class="fixed bottom-0 inset-x-0 bg-white/95 border-t py-1.5 px-4 text-center text-[11px] text-slate-600 z-30">
     ক্রেডিট বাই মোঃ আইয়ুব আলী
   </div>
@@ -253,13 +264,37 @@
   <script>
     const FIXED_CONFIG = {
       adminPin: '1234',
-      portalUrl: 'https://example.com/balidia-union',
+      portalUrl: 'https://ayub117170.github.io/balidia-union-portal/',
       defaultPhoto: 'candidate.jpg',
       creditName: 'মোঃ আইয়ুব আলী',
       creditPhone: ''
     };
 
+    // Firebase Console -> Project Settings -> Your apps (Web app) থেকে আপনার আসল apiKey ও appId মিলিয়ে নেবেন
+    const FIREBASE_CONFIG = {
+      projectId: 'balidia-union-portal',
+      storageBucket: 'balidia-union-portal.firebasestorage.app'
+    };
+
+    let db = null;
+    try {
+      if (window.firebase && FIREBASE_CONFIG.projectId) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.firestore();
+      }
+    } catch (e) {
+      console.error('Firebase init error:', e);
+    }
+
     let qrInstance = null;
+    let liveReports = [];
+    let liveVolunteers = [];
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
 
     function getAdminPin() {
       return localStorage.getItem('balidia_admin_pin') || FIXED_CONFIG.adminPin;
@@ -328,9 +363,31 @@
       msg.classList.remove('hidden');
     }
 
-    function getReports() { return JSON.parse(localStorage.getItem('balidia_reports') || '[]'); }
-    function saveReports(arr) { localStorage.setItem('balidia_reports', JSON.stringify(arr)); }
-    function getVolunteers() { return JSON.parse(localStorage.getItem('balidia_volunteers') || '[]'); }
+    function getLocalReports() { return JSON.parse(localStorage.getItem('balidia_reports') || '[]'); }
+    function saveLocalReports(arr) { localStorage.setItem('balidia_reports', JSON.stringify(arr)); }
+    function getLocalVolunteers() { return JSON.parse(localStorage.getItem('balidia_volunteers') || '[]'); }
+
+    function startRealtimeListeners() {
+      liveReports = getLocalReports();
+      liveVolunteers = getLocalVolunteers();
+
+      if (!db) return;
+
+      db.collection('reports').orderBy('id', 'desc').onSnapshot(snap => {
+        liveReports = snap.docs.map(doc => ({ docId: doc.id, ...doc.data() }));
+        saveLocalReports(liveReports);
+        if (!document.getElementById('sec-list').classList.contains('hidden')) {
+          renderReports();
+        }
+      }, err => console.error('Reports listener error:', err));
+
+      db.collection('volunteers').orderBy('createdAt', 'desc').onSnapshot(snap => {
+        liveVolunteers = snap.docs.map(doc => ({ docId: doc.id, ...doc.data() }));
+        if (!document.getElementById('adminContent').classList.contains('hidden')) {
+          renderAdminVols();
+        }
+      }, err => console.error('Volunteers listener error:', err));
+    }
 
     function showSection(id) {
       document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
@@ -340,30 +397,78 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    document.getElementById('reportForm').addEventListener('submit', function(e) {
+    function compressReportImage(file) {
+      return new Promise(resolve => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 800;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = () => resolve('');
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('reportForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const arr = getReports();
+      const btn = this.querySelector('button[type="submit"]');
+      btn.disabled = true;
+
       const isAnon = document.getElementById('rAnon').checked;
-      arr.unshift({
-        id: Date.now(),
+      const imgFile = document.getElementById('rImage').files[0];
+      const imageData = await compressReportImage(imgFile);
+      const id = Date.now();
+
+      const item = {
+        id,
         ward: document.getElementById('rWard').value,
         cat: document.getElementById('rCat').value,
         title: document.getElementById('rTitle').value.trim(),
         desc: document.getElementById('rDesc').value.trim(),
+        imageData,
         author: isAnon ? 'পরিচয় গোপন' : (document.getElementById('rName').value.trim() || 'স্থানীয় নাগরিক'),
         votes: 0,
         date: new Date().toLocaleDateString('bn-BD')
-      });
-      saveReports(arr);
-      this.reset();
-      const m = document.getElementById('reportMsg');
-      m.classList.remove('hidden');
-      setTimeout(() => m.classList.add('hidden'), 3000);
+      };
+
+      const msg = document.getElementById('reportMsg');
+
+      try {
+        if (db) {
+          await db.collection('reports').doc(String(id)).set(item);
+          msg.textContent = 'মতামত লাইভ ডাটাবেসে সংরক্ষিত হয়েছে!';
+        } else {
+          const arr = getLocalReports();
+          arr.unshift(item);
+          saveLocalReports(arr);
+          msg.textContent = 'মতামত সংরক্ষিত হয়েছে!';
+        }
+        this.reset();
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'সার্ভারে পাঠাতে সমস্যা হয়েছে; Rules/ইন্টারনেট চেক করুন।';
+      } finally {
+        btn.disabled = false;
+        msg.classList.remove('hidden');
+        setTimeout(() => msg.classList.add('hidden'), 3500);
+      }
     });
 
     function renderReports() {
       const f = document.getElementById('filterWard').value;
-      const arr = getReports().filter(r => f === 'ALL' || r.ward === f);
+      const source = liveReports.length ? liveReports : getLocalReports();
+      const arr = source.filter(r => f === 'ALL' || r.ward === f);
       const box = document.getElementById('reportsContainer');
       if (!arr.length) {
         box.innerHTML = '<div class="col-span-2 text-center py-8 text-slate-500">কোনো মতামত নেই।</div>';
@@ -372,39 +477,74 @@
       box.innerHTML = arr.map(r => `
         <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm space-y-2">
           <div class="flex gap-2 text-xs">
-            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">${r.ward}</span>
-            <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${r.cat}</span>
+            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">${escapeHtml(r.ward)}</span>
+            <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${escapeHtml(r.cat)}</span>
           </div>
-          <h3 class="font-bold text-slate-900">${r.title}</h3>
-          <p class="text-sm text-slate-600">${r.desc}</p>
+          <h3 class="font-bold text-slate-900">${escapeHtml(r.title)}</h3>
+          <p class="text-sm text-slate-600">${escapeHtml(r.desc)}</p>
+          ${r.imageData ? `<img src="${r.imageData}" alt="প্রমাণ" class="w-full max-h-60 object-cover rounded-xl border">` : ''}
           <div class="flex items-center justify-between pt-2 border-t text-xs text-slate-500">
-            <span>${r.author} • ${r.date}</span>
-            <button onclick="voteReport(${r.id})" class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg font-semibold">👍 সমর্থন (${r.votes})</button>
+            <span>${escapeHtml(r.author)} • ${escapeHtml(r.date)}</span>
+            <button onclick="voteReport(${Number(r.id)})" class="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg font-semibold">👍 সমর্থন (${Number(r.votes || 0)})</button>
           </div>
         </div>
       `).join('');
     }
 
-    function voteReport(id) {
-      const arr = getReports();
+    async function voteReport(id) {
+      if (db) {
+        const ref = db.collection('reports').doc(String(id));
+        try {
+          await db.runTransaction(async tx => {
+            const snap = await tx.get(ref);
+            if (!snap.exists) return;
+            const current = Number(snap.data().votes || 0);
+            tx.update(ref, { votes: current + 1 });
+          });
+          return;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      const arr = getLocalReports();
       const item = arr.find(x => x.id === id);
-      if (item) { item.votes++; saveReports(arr); renderReports(); }
+      if (item) { item.votes = (item.votes || 0) + 1; saveLocalReports(arr); renderReports(); }
     }
 
-    document.getElementById('volForm').addEventListener('submit', function(e) {
+    document.getElementById('volForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const list = getVolunteers();
-      list.unshift({
+      const btn = this.querySelector('button[type="submit"]');
+      btn.disabled = true;
+
+      const entry = {
         name: document.getElementById('vName').value.trim(),
         phone: document.getElementById('vPhone').value.trim(),
         address: document.getElementById('vAddress').value.trim(),
-        date: new Date().toLocaleDateString('bn-BD')
-      });
-      localStorage.setItem('balidia_volunteers', JSON.stringify(list));
-      this.reset();
-      const m = document.getElementById('volMsg');
-      m.classList.remove('hidden');
-      setTimeout(() => m.classList.add('hidden'), 3000);
+        date: new Date().toLocaleDateString('bn-BD'),
+        createdAt: Date.now()
+      };
+
+      const msg = document.getElementById('volMsg');
+
+      try {
+        if (db) {
+          await db.collection('volunteers').add(entry);
+          msg.textContent = 'আবেদন লাইভ ডাটাবেসে জমা হয়েছে!';
+        } else {
+          const list = getLocalVolunteers();
+          list.unshift(entry);
+          localStorage.setItem('balidia_volunteers', JSON.stringify(list));
+          msg.textContent = 'আবেদন জমা হয়েছে!';
+        }
+        this.reset();
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'আবেদন পাঠাতে সমস্যা হয়েছে।';
+      } finally {
+        btn.disabled = false;
+        msg.classList.remove('hidden');
+        setTimeout(() => msg.classList.add('hidden'), 3500);
+      }
     });
 
     function loginAdmin() {
@@ -425,14 +565,14 @@
     }
 
     function renderAdminVols() {
-      const list = getVolunteers();
+      const list = liveVolunteers.length ? liveVolunteers : getLocalVolunteers();
       const tb = document.getElementById('adminVolTable');
       tb.innerHTML = list.length ? list.map(v => `
         <tr class="border-b">
-          <td class="p-2.5 font-medium">${v.name}</td>
-          <td class="p-2.5">${v.phone}</td>
-          <td class="p-2.5">${v.address}</td>
-          <td class="p-2.5 text-slate-500">${v.date}</td>
+          <td class="p-2.5 font-medium">${escapeHtml(v.name)}</td>
+          <td class="p-2.5">${escapeHtml(v.phone)}</td>
+          <td class="p-2.5">${escapeHtml(v.address)}</td>
+          <td class="p-2.5 text-slate-500">${escapeHtml(v.date)}</td>
         </tr>
       `).join('') : '<tr><td colspan="4" class="p-4 text-center text-slate-500">কোনো আবেদন নেই।</td></tr>';
     }
@@ -458,6 +598,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       applyCredit();
       applyCandidatePhoto();
+      startRealtimeListeners();
       showSection('home');
     });
   </script>
