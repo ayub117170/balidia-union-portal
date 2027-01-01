@@ -223,6 +223,11 @@
           </div>
         </div>
 
+        <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm space-y-3">
+          <h3 class="font-bold text-emerald-900">সমস্যা ও মতামত পরিচালনা (ডিলিট)</h3>
+          <div id="adminReportsList" class="space-y-2.5 text-sm"></div>
+        </div>
+
         <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
           <h3 class="font-bold text-emerald-900 mb-3">স্বেচ্ছাসেবক তালিকা</h3>
           <div class="overflow-x-auto">
@@ -279,6 +284,7 @@
 
     let qrInstance = null;
     let cachedAdminPin = FIXED_CONFIG.adminPin;
+    let isAdminLoggedIn = false;
     let reportsCache = [];
     let volunteersCache = [];
     let commentUnsubs = [];
@@ -296,6 +302,10 @@
       return String(str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function getCandidateAvatarSrc() {
+      return localStorage.getItem('balidia_candidate_photo') || FIXED_CONFIG.defaultPhoto;
     }
 
     async function loadAdminPin() {
@@ -321,11 +331,13 @@
     }
 
     function applyCandidatePhoto() {
-      const saved = localStorage.getItem('balidia_candidate_photo');
-      const src = saved || FIXED_CONFIG.defaultPhoto;
+      const src = getCandidateAvatarSrc();
       const imgHtml = `<img src="${src}" class="w-full h-full object-cover" alt="মেহেদী হাসান রাজিব" onerror="this.parentElement.textContent='ম'">`;
       document.getElementById('homeCandidateAvatar').innerHTML = imgHtml;
       document.getElementById('candidateAvatar').innerHTML = imgHtml;
+      if (!document.getElementById('sec-list').classList.contains('hidden')) {
+        renderReports();
+      }
     }
 
     function saveCandidatePhoto() {
@@ -386,6 +398,7 @@
       document.getElementById('sec-' + id).classList.remove('hidden');
       if (id === 'list') renderReports();
       if (id === 'qr') generateQR();
+      if (id === 'admin' && isAdminLoggedIn) renderAdminReports();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -409,6 +422,9 @@
         }));
         if (!document.getElementById('sec-list').classList.contains('hidden')) {
           renderReports();
+        }
+        if (isAdminLoggedIn && !document.getElementById('adminContent').classList.contains('hidden')) {
+          renderAdminReports();
         }
       });
 
@@ -461,11 +477,18 @@
         box.innerHTML = '<div class="col-span-2 text-center py-8 text-slate-500">কোনো মতামত নেই।</div>';
         return;
       }
+      const avatarSrc = getCandidateAvatarSrc();
+
       box.innerHTML = arr.map(r => `
         <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm space-y-2">
-          <div class="flex gap-2 text-xs">
-            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">${escapeHtml(r.ward)}</span>
-            <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${escapeHtml(r.cat)}</span>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex gap-2 flex-wrap">
+              <span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">${escapeHtml(r.ward)}</span>
+              <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${escapeHtml(r.cat)}</span>
+            </div>
+            ${isAdminLoggedIn
+              ? `<button type="button" onclick="deleteComplaint('${r.id}')" class="bg-red-50 text-red-700 hover:bg-red-100 px-2.5 py-1 rounded-lg font-semibold">🗑️ ডিলিট</button>`
+              : ''}
           </div>
           <h3 class="font-bold text-slate-900">${escapeHtml(r.title)}</h3>
           <p class="text-sm text-slate-600">${escapeHtml(r.desc)}</p>
@@ -475,10 +498,10 @@
           </div>
           <div class="pt-3 border-t space-y-2">
             <div class="text-xs font-semibold text-slate-700">মন্তব্যসমূহ</div>
-            <div id="comments-${r.id}" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-500">লোড হচ্ছে...</div>
+            <div id="comments-${r.id}" class="space-y-1.5 max-h-48 overflow-y-auto text-xs text-slate-500">লোড হচ্ছে...</div>
             <form onsubmit="addReportComment(event, '${r.id}')" class="flex gap-2 pt-1">
-              <input id="comment-input-${r.id}" type="text" required placeholder="একটি মন্তব্য লিখুন..." class="flex-1 border rounded-lg px-2.5 py-1.5 text-xs bg-slate-50">
-              <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">মন্তব্য</button>
+              <input id="comment-input-${r.id}" type="text" required placeholder="${isAdminLoggedIn ? 'মেহেদী হাসান রাজিব হিসেবে রিপ্লাই লিখুন...' : 'একটি মন্তব্য লিখুন...'}" class="flex-1 border rounded-lg px-2.5 py-1.5 text-xs bg-slate-50">
+              <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">${isAdminLoggedIn ? 'রিপ্লাই' : 'মন্তব্য'}</button>
             </form>
           </div>
         </div>
@@ -496,11 +519,27 @@
             }
             cBox.innerHTML = snap.docs.map(cDoc => {
               const c = cDoc.data();
+              const adminReply = !!c.isAdmin;
+              const authorName = adminReply ? (c.author || 'মেহেদী হাসান রাজিব') : (c.author || 'নাগরিক');
               return `
-                <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-                  <span class="font-semibold text-emerald-900">${escapeHtml(c.author || 'নাগরিক')}:</span>
-                  <span class="text-slate-700">${escapeHtml(c.text || '')}</span>
-                  <span class="text-[10px] text-slate-400 ml-1">${escapeHtml(c.date || '')}</span>
+                <div class="${adminReply ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'} border rounded-lg px-2.5 py-2 flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2 min-w-0">
+                    ${adminReply
+                      ? `<img src="${avatarSrc}" alt="মেহেদী হাসান রাজিব" class="w-7 h-7 rounded-full object-cover border border-emerald-600 shrink-0" onerror="this.outerHTML='<div class=\\'w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold shrink-0\\'>ম</div>'">`
+                      : `<div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">না</div>`
+                    }
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-semibold text-emerald-950">${escapeHtml(authorName)}</span>
+                        ${adminReply ? '<span class="bg-amber-100 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full">অ্যাডমিন</span>' : ''}
+                        <span class="text-[10px] text-slate-400">${escapeHtml(c.date || '')}</span>
+                      </div>
+                      <div class="text-slate-700 mt-0.5">${escapeHtml(c.text || '')}</div>
+                    </div>
+                  </div>
+                  ${isAdminLoggedIn
+                    ? `<button type="button" onclick="deleteComment('${r.id}', '${cDoc.id}')" class="text-[11px] text-red-600 hover:underline font-semibold shrink-0">ডিলিট</button>`
+                    : ''}
                 </div>
               `;
             }).join('');
@@ -534,12 +573,37 @@
       const text = (input && input.value || '').trim();
       if (!text) return;
       await db.collection('complaints').doc(id).collection('comments').add({
-        author: 'নাগরিক',
+        author: isAdminLoggedIn ? 'মেহেদী হাসান রাজিব' : 'নাগরিক',
+        isAdmin: isAdminLoggedIn,
         text,
         date: new Date().toLocaleDateString('bn-BD'),
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       input.value = '';
+    }
+
+    async function deleteComment(complaintId, commentId) {
+      if (!isAdminLoggedIn) return;
+      if (!confirm('এই মন্তব্যটি কি মুছে ফেলতে চান?')) return;
+      await db.collection('complaints').doc(complaintId)
+        .collection('comments').doc(commentId).delete();
+    }
+
+    async function deleteComplaint(complaintId) {
+      if (!isAdminLoggedIn) return;
+      if (!confirm('এই সমস্যা/অভিযোগ এবং এর সব মন্তব্য কি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+
+      const postRef = db.collection('complaints').doc(complaintId);
+      const [commentsSnap, likesSnap] = await Promise.all([
+        postRef.collection('comments').get(),
+        postRef.collection('likes').get()
+      ]);
+
+      const batch = db.batch();
+      commentsSnap.docs.forEach(d => batch.delete(d.ref));
+      likesSnap.docs.forEach(d => batch.delete(d.ref));
+      batch.delete(postRef);
+      await batch.commit();
     }
 
     document.getElementById('volForm').addEventListener('submit', async function(e) {
@@ -560,19 +624,47 @@
     async function loginAdmin() {
       await loadAdminPin();
       if (document.getElementById('adminPin').value.trim() === cachedAdminPin) {
+        isAdminLoggedIn = true;
         document.getElementById('adminLoginBox').classList.add('hidden');
         document.getElementById('adminContent').classList.remove('hidden');
         document.getElementById('adminErr').classList.add('hidden');
         renderAdminVols();
+        renderAdminReports();
+        if (!document.getElementById('sec-list').classList.contains('hidden')) {
+          renderReports();
+        }
       } else {
         document.getElementById('adminErr').classList.remove('hidden');
       }
     }
 
     function logoutAdmin() {
+      isAdminLoggedIn = false;
       document.getElementById('adminContent').classList.add('hidden');
       document.getElementById('adminLoginBox').classList.remove('hidden');
       document.getElementById('adminPin').value = '';
+      if (!document.getElementById('sec-list').classList.contains('hidden')) {
+        renderReports();
+      }
+    }
+
+    function renderAdminReports() {
+      const box = document.getElementById('adminReportsList');
+      if (!box) return;
+      if (!reportsCache.length) {
+        box.innerHTML = '<div class="text-slate-500">কোনো সমস্যা বা মতামত নেই।</div>';
+        return;
+      }
+      box.innerHTML = reportsCache.map(r => `
+        <div class="border rounded-xl p-3 bg-slate-50 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs text-emerald-800 font-semibold">${escapeHtml(r.ward)} • ${escapeHtml(r.cat)}</div>
+            <div class="font-bold text-slate-900">${escapeHtml(r.title)}</div>
+            <div class="text-xs text-slate-600 line-clamp-2">${escapeHtml(r.desc)}</div>
+          </div>
+          <button type="button" onclick="deleteComplaint('${r.id}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">ডিলিট</button>
+        </div>
+      `).join('');
     }
 
     function renderAdminVols() {
