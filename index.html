@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>বালিদিয়া ইউনিয়ন — নাগরিক অভিযোগ ও মতামত পোর্টাল</title>
+  <title>বালিদিয়া ইউনিয়ন — অভিযোগ ও মতামত</title>
   <style>
     :root {
-      --bg: #f4f7f6;
-      --card: #ffffff;
+      --bg: #0f172a;
+      --card: #111827;
       --primary: #0f766e;
       --primary-dark: #115e59;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #cbd5e1;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
       --badge: #fef3c7;
       --badge-text: #92400e;
     }
@@ -51,14 +51,16 @@
       margin-bottom: 14px;
     }
     h2, h3 { margin: 0 0 10px; }
-    input, textarea, select, button {
+    input, textarea, button {
       font: inherit;
       border-radius: 8px;
       border: 1px solid var(--border);
       padding: 9px 11px;
+      background: #0b1220;
+      color: var(--text);
     }
     textarea { width: 100%; min-height: 76px; resize: vertical; }
-    input[type="text"], input[type="email"], input[type="password"] { width: 100%; }
+    input[type="text"], input[type="password"] { width: 100%; }
     button {
       background: var(--primary);
       color: #fff;
@@ -75,17 +77,25 @@
       border-radius: 10px;
       padding: 12px;
       margin-bottom: 12px;
-      background: #fff;
+      background: #0b1220;
     }
     .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .actions-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
+    }
     .comments-box {
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px dashed var(--border);
     }
     .comment-item {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: #111827;
+      border: 1px solid #1e293b;
       border-radius: 8px;
       padding: 8px 10px;
       margin-bottom: 8px;
@@ -99,7 +109,7 @@
       font-weight: 700;
       margin-left: 6px;
     }
-    .status { font-size: 13px; color: var(--primary-dark); margin-top: 6px; }
+    .status { font-size: 13px; color: #5eead4; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -108,24 +118,23 @@
       <img src="candidate.jpg" alt="প্রার্থী" onerror="this.style.display='none'" />
       <div>
         <h2 style="margin:0;">বালিদিয়া ইউনিয়ন পোর্টাল</h2>
-        <div style="font-size:14px;opacity:.95;">অভিযোগ, মন্তব্য, অ্যাডমিন রিপ্লাই ও এক-বার সমর্থন ব্যবস্থা</div>
+        <div style="font-size:14px;opacity:.95;">অভিযোগ, লাইক, কমেন্ট ও অ্যাডমিন রিপ্লাই</div>
       </div>
     </div>
 
-    <!-- অ্যাডমিন প্যানেল -->
+    <!-- অ্যাডমিন লগইন (শুধু পাসওয়ার্ড, কোনো ইমেইল নেই) -->
     <div class="card">
       <h3>অ্যাডমিন লগইন</h3>
       <div id="adminLoggedOut">
         <div class="row">
-          <input id="adminEmail" type="email" placeholder="অ্যাডমিন ইমেইল" style="flex:1;min-width:180px;" />
-          <input id="adminPassword" type="password" placeholder="পাসওয়ার্ড" style="flex:1;min-width:160px;" />
+          <input id="adminPassword" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড দিন" style="flex:1;min-width:180px;" />
           <button id="adminLoginBtn" type="button">লগইন</button>
         </div>
       </div>
       <div id="adminLoggedIn" style="display:none;">
         <div class="row" style="align-items:center;justify-content:space-between;">
           <div>
-            <strong>অ্যাডমিন সক্রিয়:</strong> <span id="adminEmailLabel"></span>
+            <strong>অ্যাডমিন সক্রিয়</strong>
             <span class="admin-badge">অ্যাডমিন</span>
           </div>
           <div class="row" style="margin:0;">
@@ -150,14 +159,12 @@
 
     <!-- অভিযোগের তালিকা -->
     <div class="card">
-      <h3>সকল অভিযোগ ও মন্তব্য</h3>
+      <h3>সকল অভিযোগ</h3>
       <div id="complaintsList">লোড হচ্ছে...</div>
     </div>
   </div>
 
-  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
@@ -171,18 +178,32 @@
       measurementId: "G-949ZTJ4C79"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
+    const DEFAULT_ADMIN_PASSWORD = "123456";
 
-    let currentAdminUser = null;
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const adminConfigRef = db.collection("settings").doc("admin");
+
+    let isAdminLoggedIn = sessionStorage.getItem("balidia_admin_ok") === "1";
     const commentUnsubs = new Map();
 
-    // ডিভাইস/ভিজিটরের জন্য স্থায়ী আইডি (প্রতিটি মন্তব্যে একবার সমর্থনের জন্য)
+    // বর্তমান পাসওয়ার্ড Firestore থেকে পড়া (প্রথমবার 123456 সেট হয়ে যাবে)
+    async function getCurrentAdminPassword() {
+      const snap = await adminConfigRef.get();
+      if (!snap.exists || !snap.data().password) {
+        await adminConfigRef.set({
+          password: DEFAULT_ADMIN_PASSWORD,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        return DEFAULT_ADMIN_PASSWORD;
+      }
+      return String(snap.data().password);
+    }
+
     function getVoterKey() {
       let key = localStorage.getItem("balidia_voter_key");
       if (!key) {
-        key = "v_" + (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + "_" + Math.random().toString(36).slice(2)));
+        key = "v_" + Date.now() + "_" + Math.random().toString(36).slice(2);
         localStorage.setItem("balidia_voter_key", key);
       }
       return key;
@@ -194,52 +215,62 @@
       }[m]));
     }
 
-    // Auth অবস্থা পর্যবেক্ষণ (পাসওয়ার্ড বদলালে পুরোনো পাসওয়ার্ডে লগইন হবে না)
-    auth.onAuthStateChanged((user) => {
-      currentAdminUser = user;
-      document.getElementById("adminLoggedOut").style.display = user ? "none" : "block";
-      document.getElementById("adminLoggedIn").style.display = user ? "block" : "none";
-      document.getElementById("adminEmailLabel").textContent = user ? user.email : "";
+    function syncAdminUI() {
+      document.getElementById("adminLoggedOut").style.display = isAdminLoggedIn ? "none" : "block";
+      document.getElementById("adminLoggedIn").style.display = isAdminLoggedIn ? "block" : "none";
       renderAllComplaints();
-    });
+    }
 
     document.getElementById("adminLoginBtn").addEventListener("click", async () => {
-      const email = document.getElementById("adminEmail").value.trim();
-      const pass = document.getElementById("adminPassword").value;
+      const pass = document.getElementById("adminPassword").value.trim();
       const statusEl = document.getElementById("authStatus");
+      statusEl.textContent = "যাচাই হচ্ছে...";
       try {
-        await auth.signInWithEmailAndPassword(email, pass);
-        document.getElementById("adminPassword").value = "";
-        statusEl.textContent = "অ্যাডমিন প্যানেলে লগইন সফল হয়েছে।";
+        const realPass = await getCurrentAdminPassword();
+        if (pass === realPass) {
+          isAdminLoggedIn = true;
+          sessionStorage.setItem("balidia_admin_ok", "1");
+          document.getElementById("adminPassword").value = "";
+          statusEl.textContent = "অ্যাডমিন লগইন সফল হয়েছে।";
+          syncAdminUI();
+        } else {
+          statusEl.textContent = "ভুল পাসওয়ার্ড!";
+        }
       } catch (err) {
-        statusEl.textContent = "লগইন ব্যর্থ: সঠিক ইমেইল ও বর্তমান পাসওয়ার্ড দিন।";
+        statusEl.textContent = "Firestore Rules চেক করুন (settings/admin পড়তে পারেনি)।";
       }
-    });
-
-    document.getElementById("adminLogoutBtn").addEventListener("click", async () => {
-      await auth.signOut();
-      document.getElementById("authStatus").textContent = "লগআউট সম্পন্ন হয়েছে।";
     });
 
     document.getElementById("changePassBtn").addEventListener("click", async () => {
       const statusEl = document.getElementById("authStatus");
-      if (!currentAdminUser) return;
-      const newPass = prompt("নতুন পাসওয়ার্ড লিখুন (কমপক্ষে ৬ অক্ষর):");
-      if (!newPass || newPass.length < 6) {
-        statusEl.textContent = "নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।";
+      if (!isAdminLoggedIn) return;
+      const newPass = prompt("নতুন অ্যাডমিন পাসওয়ার্ড লিখুন (কমপক্ষে ৪ অক্ষর):");
+      if (!newPass || newPass.trim().length < 4) {
+        statusEl.textContent = "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।";
         return;
       }
       try {
-        await currentAdminUser.updatePassword(newPass);
-        await auth.signOut();
-        alert("পাসওয়ার্ড পরিবর্তন হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে আবার লগইন করুন।");
+        await adminConfigRef.set({
+          password: newPass.trim(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        isAdminLoggedIn = false;
+        sessionStorage.removeItem("balidia_admin_ok");
+        alert("পাসওয়ার্ড পরিবর্তন হয়েছে! এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।");
         statusEl.textContent = "পুরোনো পাসওয়ার্ড বাতিল হয়েছে।";
+        syncAdminUI();
       } catch (err) {
-        statusEl.textContent = "নিরাপত্তার স্বার্থে একবার লগআউট করে আবার লগইন করে পাসওয়ার্ড বদলান।";
+        statusEl.textContent = "পাসওয়ার্ড সেভ হয়নি—Firestore Rules Publish করুন।";
       }
     });
 
-    // নতুন অভিযোগ যোগ করা
+    document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+      isAdminLoggedIn = false;
+      sessionStorage.removeItem("balidia_admin_ok");
+      document.getElementById("authStatus").textContent = "লগআউট হয়েছে।";
+      syncAdminUI();
+    });
+
     document.getElementById("submitComplaintBtn").addEventListener("click", async () => {
       const name = document.getElementById("citizenName").value.trim() || "নাগরিক";
       const text = document.getElementById("complaintText").value.trim();
@@ -251,18 +282,20 @@
       await db.collection("complaints").add({
         author: name,
         text,
+        likeCount: 0,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       document.getElementById("complaintText").value = "";
       statusEl.textContent = "অভিযোগ জমা হয়েছে।";
     });
 
-    // অভিযোগ লিস্ট ও প্রতিটি অভিযোগের নিচে একাধিক মন্তব্য + অ্যাডমিন রিপ্লাই
     function renderAllComplaints() {
       const listEl = document.getElementById("complaintsList");
+      const voterKey = getVoterKey();
+
       db.collection("complaints")
         .orderBy("createdAt", "desc")
-        .onSnapshot((snap) => {
+        .onSnapshot(async (snap) => {
           commentUnsubs.forEach((unsub) => unsub());
           commentUnsubs.clear();
 
@@ -271,118 +304,99 @@
             return;
           }
 
-          listEl.innerHTML = snap.docs.map((doc) => {
+          const rows = await Promise.all(snap.docs.map(async (doc) => {
             const d = doc.data();
-            const id = doc.id;
-            return `
-              <div class="complaint" id="complaint-${id}">
-                <div class="meta"><strong>${escapeHtml(d.author || "নাগরিক")}</strong></div>
-                <div>${escapeHtml(d.text || "")}</div>
+            const likedSnap = await doc.ref.collection("likes").doc(voterKey).get();
+            return { id: doc.id, data: d, liked: likedSnap.exists };
+          }));
 
-                <div class="comments-box">
-                  <strong>মন্তব্যসমূহ</strong>
-                  <div id="comments-list-${id}" style="margin-top:8px;">লোড হচ্ছে...</div>
-                  <div class="row">
-                    <input id="comment-input-${id}" type="text" placeholder="${currentAdminUser ? "অ্যাডমিন হিসেবে রিপ্লাই/মন্তব্য লিখুন..." : "মন্তব্য লিখুন..."}" style="flex:1;min-width:180px;" />
-                    <button type="button" onclick="submitComment('${id}')">${currentAdminUser ? "অ্যাডমিন রিপ্লাই" : "মন্তব্য দিন"}</button>
-                  </div>
+          listEl.innerHTML = rows.map(({ id, data, liked }) => `
+            <div class="complaint" id="complaint-${id}">
+              <div class="meta"><strong>${escapeHtml(data.author || "নাগরিক")}</strong></div>
+              <div>${escapeHtml(data.text || "")}</div>
+
+              <div class="actions-bar">
+                <button type="button" class="${liked ? "liked" : ""}" onclick="togglePostLike('${id}')">
+                  ${liked ? "লাইক ✓" : "লাইক"} (${data.likeCount || 0})
+                </button>
+              </div>
+
+              <div class="comments-box">
+                <strong>কমেন্টসমূহ</strong>
+                <div id="comments-list-${id}" style="margin-top:8px;">লোড হচ্ছে...</div>
+                <div class="row">
+                  <input id="comment-input-${id}" type="text" placeholder="${isAdminLoggedIn ? "অ্যাডমিন রিপ্লাই লিখুন..." : "একটা কমেন্ট লিখুন..."}" style="flex:1;min-width:180px;" />
+                  <button type="button" onclick="submitComment('${id}')">${isAdminLoggedIn ? "রিপ্লাই" : "কমেন্ট"}</button>
                 </div>
               </div>
-            `;
-          }).join("");
+            </div>
+          `).join("");
 
-          snap.docs.forEach((doc) => {
-            listenComments(doc.id);
-          });
+          snap.docs.forEach((doc) => listenComments(doc.id));
         });
     }
+
+    window.togglePostLike = async function(complaintId) {
+      const voterKey = getVoterKey();
+      const postRef = db.collection("complaints").doc(complaintId);
+      const likeRef = postRef.collection("likes").doc(voterKey);
+
+      await db.runTransaction(async (tx) => {
+        const [postSnap, likeSnap] = await Promise.all([tx.get(postRef), tx.get(likeRef)]);
+        if (!postSnap.exists) return;
+        const count = postSnap.data().likeCount || 0;
+        if (likeSnap.exists) {
+          tx.delete(likeRef);
+          tx.update(postRef, { likeCount: Math.max(0, count - 1) });
+        } else {
+          tx.set(likeRef, { at: firebase.firestore.FieldValue.serverTimestamp() });
+          tx.update(postRef, { likeCount: count + 1 });
+        }
+      });
+    };
 
     window.submitComment = async function(complaintId) {
       const inputEl = document.getElementById(`comment-input-${complaintId}`);
       const text = (inputEl?.value || "").trim();
       if (!text) return;
 
-      const isAdmin = Boolean(currentAdminUser);
-      await db
-        .collection("complaints").doc(complaintId)
-        .collection("comments")
-        .add({
-          text,
-          isAdmin,
-          authorLabel: isAdmin ? "অ্যাডমিন" : "নাগরিক",
-          supportCount: 0,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+      await db.collection("complaints").doc(complaintId).collection("comments").add({
+        text,
+        isAdmin: isAdminLoggedIn,
+        authorLabel: isAdminLoggedIn ? "অ্যাডমিন" : "নাগরিক",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
       inputEl.value = "";
     };
 
     function listenComments(complaintId) {
       const container = document.getElementById(`comments-list-${complaintId}`);
       if (!container) return;
-      const voterKey = getVoterKey();
 
-      const unsub = db
-        .collection("complaints").doc(complaintId)
+      const unsub = db.collection("complaints").doc(complaintId)
         .collection("comments")
         .orderBy("createdAt", "asc")
-        .onSnapshot(async (snap) => {
+        .onSnapshot((snap) => {
           if (snap.empty) {
-            container.innerHTML = `<div class="meta">প্রথম মন্তব্যটি করুন।</div>`;
+            container.innerHTML = `<div class="meta">এখনও কোনো কমেন্ট নেই।</div>`;
             return;
           }
-
-          const rows = await Promise.all(snap.docs.map(async (cDoc) => {
-            const cData = cDoc.data();
-            const mySupport = await cDoc.ref.collection("supports").doc(voterKey).get();
-            return { id: cDoc.id, data: cData, supported: mySupport.exists };
-          }));
-
-          container.innerHTML = rows.map(({ id, data, supported }) => `
-            <div class="comment-item">
-              <div>
-                <strong>${escapeHtml(data.authorLabel || "নাগরিক")}</strong>
-                ${data.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ""}
+          container.innerHTML = snap.docs.map((cDoc) => {
+            const c = cDoc.data();
+            return `
+              <div class="comment-item">
+                <strong>${escapeHtml(c.authorLabel || "নাগরিক")}</strong>
+                ${c.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ""}
+                <div style="margin-top:4px;">${escapeHtml(c.text || "")}</div>
               </div>
-              <div style="margin:6px 0;">${escapeHtml(data.text || "")}</div>
-              <button
-                type="button"
-                class="${supported ? "liked" : ""}"
-                onclick="toggleSupport('${complaintId}', '${id}')"
-              >
-                ${supported ? "সমর্থিত ✓" : "সমর্থন"} (${data.supportCount || 0})
-              </button>
-            </div>
-          `).join("");
+            `;
+          }).join("");
         });
 
       commentUnsubs.set(complaintId, unsub);
     }
 
-    // একবার সমর্থন (একই মন্তব্যে ১০০ বার নয়; নতুন মন্তব্যে আবার ১ বার দেওয়া যাবে)
-    window.toggleSupport = async function(complaintId, commentId) {
-      const voterKey = getVoterKey();
-      const commentRef = db
-        .collection("complaints").doc(complaintId)
-        .collection("comments").doc(commentId);
-      const supportRef = commentRef.collection("supports").doc(voterKey);
-
-      await db.runTransaction(async (tx) => {
-        const [commentSnap, supportSnap] = await Promise.all([
-          tx.get(commentRef),
-          tx.get(supportRef)
-        ]);
-        if (!commentSnap.exists) return;
-
-        const currentCount = commentSnap.data().supportCount || 0;
-        if (supportSnap.exists) {
-          tx.delete(supportRef);
-          tx.update(commentRef, { supportCount: Math.max(0, currentCount - 1) });
-        } else {
-          tx.set(supportRef, { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-          tx.update(commentRef, { supportCount: currentCount + 1 });
-        }
-      });
-    };
+    syncAdminUI();
   </script>
 </body>
 </html>
