@@ -3,171 +3,266 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>বালিদিয়া ইউনিয়ন — অভিযোগ ও মতামত</title>
+  <title>বালিদিয়া ইউনিয়ন — ডিজিটাল গণ-অংশগ্রহণ ও উন্নয়ন পোর্টাল</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #111827;
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --badge: #fef3c7;
-      --badge-text: #92400e;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 14px;
-    }
-    .wrap { max-width: 780px; margin: 0 auto; }
-    .header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: #fff;
-      padding: 18px;
-      border-radius: 12px;
-      display: flex;
-      gap: 14px;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .header img {
-      width: 64px;
-      height: 64px;
-      object-fit: cover;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      flex-shrink: 0;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-    h2, h3 { margin: 0 0 10px; }
-    input, textarea, button {
-      font: inherit;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      padding: 9px 11px;
-      background: #0b1220;
-      color: var(--text);
-    }
-    textarea { width: 100%; min-height: 76px; resize: vertical; }
-    input[type="text"], input[type="password"] { width: 100%; }
-    button {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover { background: var(--primary-dark); }
-    button.secondary { background: #334155; }
-    button.liked { background: #0369a1; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .complaint {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-      background: #0b1220;
-    }
-    .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    .actions-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid #1e293b;
-    }
-    .comments-box {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
-    }
-    .comment-item {
-      background: #111827;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-    }
-    .admin-badge {
-      background: var(--badge);
-      color: var(--badge-text);
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      margin-left: 6px;
-    }
-    .status { font-size: 13px; color: #5eead4; margin-top: 6px; }
+    body { font-family: 'Hind Siliguri', sans-serif; background: #f3f6f4; }
+    .hero-grad { background: linear-gradient(135deg, #065f46 0%, #047857 60%, #0f766e 100%); }
+    .card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -8px rgba(6,95,70,.18); }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="header">
-      <img src="candidate.jpg" alt="প্রার্থী" onerror="this.style.display='none'" />
-      <div>
-        <h2 style="margin:0;">বালিদিয়া ইউনিয়ন পোর্টাল</h2>
-        <div style="font-size:14px;opacity:.95;">অভিযোগ, লাইক, কমেন্ট ও অ্যাডমিন রিপ্লাই</div>
-      </div>
-    </div>
+<body class="text-slate-800 min-h-screen flex flex-col pb-12">
 
-    <!-- অ্যাডমিন লগইন (শুধু পাসওয়ার্ড, কোনো ইমেইল নেই) -->
-    <div class="card">
-      <h3>অ্যাডমিন লগইন</h3>
-      <div id="adminLoggedOut">
-        <div class="row">
-          <input id="adminPassword" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড দিন" style="flex:1;min-width:180px;" />
-          <button id="adminLoginBtn" type="button">লগইন</button>
-        </div>
-      </div>
-      <div id="adminLoggedIn" style="display:none;">
-        <div class="row" style="align-items:center;justify-content:space-between;">
-          <div>
-            <strong>অ্যাডমিন সক্রিয়</strong>
-            <span class="admin-badge">অ্যাডমিন</span>
-          </div>
-          <div class="row" style="margin:0;">
-            <button id="changePassBtn" class="secondary" type="button">পাসওয়ার্ড পরিবর্তন</button>
-            <button id="adminLogoutBtn" class="secondary" type="button">লগআউট</button>
-          </div>
-        </div>
-      </div>
-      <div id="authStatus" class="status"></div>
-    </div>
-
-    <!-- নতুন অভিযোগ -->
-    <div class="card">
-      <h3>নতুন অভিযোগ জমা দিন</h3>
-      <input id="citizenName" type="text" placeholder="আপনার নাম (ঐচ্ছিক)" style="margin-bottom:8px;" />
-      <textarea id="complaintText" placeholder="আপনার অভিযোগ বা সমস্যা বিস্তারিত লিখুন..."></textarea>
-      <div class="row">
-        <button id="submitComplaintBtn" type="button">অভিযোগ পাঠান</button>
-      </div>
-      <div id="complaintStatus" class="status"></div>
-    </div>
-
-    <!-- অভিযোগের তালিকা -->
-    <div class="card">
-      <h3>সকল অভিযোগ</h3>
-      <div id="complaintsList">লোড হচ্ছে...</div>
-    </div>
+  <!-- সবার উপরে ছোট ক্রেডিট লাইন -->
+  <div class="bg-emerald-950 text-emerald-100 text-[11px] px-4 py-1 text-center tracking-wide">
+    ক্রেডিট বাই মোঃ আইয়ুব আলী
   </div>
 
+  <header class="hero-grad text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <button onclick="showSection('home')" class="text-left">
+        <div class="text-lg md:text-xl font-bold leading-tight">বালিদিয়া ইউনিয়ন</div>
+        <div class="text-xs text-emerald-100">মহম্মদপুর, মাগুরা • ডিজিটাল উন্নয়ন পোর্টাল</div>
+      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="showSection('home')" class="text-xs md:text-sm bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg">হোম</button>
+        <button onclick="showSection('admin')" class="text-xs md:text-sm bg-amber-400 text-emerald-950 font-semibold hover:bg-amber-300 px-3 py-1.5 rounded-lg">অ্যাডমিন প্যানেল</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+
+    <section id="sec-home" class="space-y-6">
+      <div class="hero-grad text-white rounded-2xl p-6 md:p-8 shadow-lg">
+        <span class="inline-block bg-white/20 text-xs px-3 py-1 rounded-full mb-3">জনগণের কণ্ঠস্বর • স্বচ্ছ উন্নয়ন</span>
+        <h1 class="text-2xl md:text-3xl font-bold mb-2">বালিদিয়া ইউনিয়ন ডিজিটাল গণ-অংশগ্রহণ পোর্টাল</h1>
+        <p class="text-emerald-50 text-sm md:text-base max-w-2xl">
+          আপনার ওয়ার্ডের সমস্যা, গুরুতর অসহায়ত্ব, কৃষি, শিক্ষা, ব্যবসা ও খেলাধুলার চাহিদা প্রমাণসহ সরাসরি তুলে ধরুন।
+        </p>
+      </div>
+
+      <!-- সবার উপরে মেহেদী হাসান রাজিবের কার্ড -->
+      <div onclick="showSection('candidate')" class="bg-white p-5 rounded-2xl border-2 border-emerald-200 shadow-sm cursor-pointer card-hover flex items-center gap-4">
+        <div id="homeCandidateAvatar" class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-3xl font-bold shrink-0 overflow-hidden">ম</div>
+        <div>
+          <span class="inline-block text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-semibold mb-1">চেয়ারম্যান পদপ্রার্থী</span>
+          <h2 class="text-xl font-bold text-emerald-900">মেহেদী হাসান রাজিব</h2>
+          <p class="text-sm text-slate-600 mt-0.5">চেয়ারম্যান পদপ্রার্থীর ভূমিকা, উন্নয়ন অঙ্গীকার এবং ইউনিয়নবাসীর প্রত্যাশা দেখতে ক্লিক করুন।</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div onclick="showSection('report')" class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm cursor-pointer card-hover">
+          <div class="text-3xl mb-2">📝</div>
+          <h2 class="text-lg font-bold text-emerald-900">সমস্যা ও মতামত দিন</h2>
+          <p class="text-sm text-slate-600 mt-1">বাস্তবমুখী প্রমাণসহ (ছবি) ওয়ার্ডভিত্তিক সমস্যা জানান। পরিচয় গোপন রাখার সুবিধা রয়েছে।</p>
+        </div>
+
+        <div onclick="showSection('list')" class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm cursor-pointer card-hover">
+          <div class="text-3xl mb-2">📋</div>
+          <h2 class="text-lg font-bold text-emerald-900">মতামত তালিকা ও সমর্থন</h2>
+          <p class="text-sm text-slate-600 mt-1">ওয়ার্ড ও খাত অনুযায়ী মানুষের মতামত দেখুন, সমর্থন দিন এবং ফেসবুকে শেয়ার করুন।</p>
+        </div>
+
+        <div onclick="showSection('volunteer')" class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm cursor-pointer card-hover">
+          <div class="text-3xl mb-2">🤝</div>
+          <h2 class="text-lg font-bold text-emerald-900 italic">বিভিন্ন উন্নয়ন কর্মকাণ্ডে যুক্ত হওয়ার ফর্ম</h2>
+          <p class="text-sm text-slate-600 mt-1">স্বেচ্ছাসেবক হিসেবে যুক্ত হতে আপনার নাম, নম্বর ও ঠিকানা দিন।</p>
+        </div>
+
+        <div onclick="showSection('qr')" class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm cursor-pointer card-hover">
+          <div class="text-3xl mb-2">📱</div>
+          <h2 class="text-lg font-bold text-emerald-900">QR কোড ডাউনলোড</h2>
+          <p class="text-sm text-slate-600 mt-1">ওয়ার্ডভিত্তিক QR কোড ডাউনলোড করুন।</p>
+        </div>
+
+        <div onclick="showSection('admin')" class="bg-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm cursor-pointer card-hover">
+          <div class="text-3xl mb-2">🔒</div>
+          <h2 class="text-lg font-bold text-amber-900">অ্যাডমিন প্যানেল</h2>
+          <p class="text-sm text-amber-800/80 mt-1">ছবি পরিবর্তন, পাসওয়ার্ড সেট ও স্বেচ্ছাসেবক তালিকা।</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-candidate" class="hidden space-y-5">
+      <button onclick="showSection('home')" class="text-sm text-emerald-700 font-semibold hover:underline">← হোমে ফিরে যান</button>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100 space-y-4">
+        <div class="flex flex-col md:flex-row gap-4 md:items-center border-b pb-4">
+          <div id="candidateAvatar" class="w-24 h-24 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-4xl font-bold shrink-0 overflow-hidden">ম</div>
+          <div>
+            <h2 class="text-2xl font-bold text-emerald-900">মেহেদী হাসান রাজিব</h2>
+            <p class="text-sm font-medium text-emerald-700">চেয়ারম্যান পদপ্রার্থী • বালিদিয়া ইউনিয়ন, মহম্মদপুর, মাগুরা</p>
+          </div>
+        </div>
+        <div class="space-y-3 text-slate-700 leading-relaxed">
+          <h3 class="font-bold text-lg text-slate-900">ভূমিকা ও অঙ্গীকার</h3>
+          <p>বালিদিয়া ইউনিয়নকে একটি <strong>স্বচ্ছ, যুববান্ধব, শিক্ষিত ও স্বনির্ভর</strong> ইউনিয়ন হিসেবে গড়ে তোলার অঙ্গীকার।</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-report" class="hidden space-y-5">
+      <button onclick="showSection('home')" class="text-sm text-emerald-700 font-semibold hover:underline">← হোমে ফিরে যান</button>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+        <h2 class="text-xl font-bold text-emerald-900 mb-4">সমস্যা ও মতামত জমা দিন</h2>
+        <form id="reportForm" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <select id="rWard" required class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+              <option value="">ওয়ার্ড বেছে নিন</option>
+              <option>ওয়ার্ড ১</option><option>ওয়ার্ড ২</option><option>ওয়ার্ড ৩</option>
+              <option>ওয়ার্ড ৪</option><option>ওয়ার্ড ৫</option><option>ওয়ার্ড ৬</option>
+              <option>ওয়ার্ড ৭</option><option>ওয়ার্ড ৮</option><option>ওয়ার্ড ৯</option>
+            </select>
+            <select id="rCat" required class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+              <option>রাস্তা ও অবকাঠামো</option><option>কৃষি ও বাজারজাতকরণ</option>
+              <option>ব্যবসা-বাণিজ্য</option><option>তরুণ সমাজ ও শিক্ষা</option>
+              <option>খেলাধুলা ও মাঠ উন্নয়ন</option><option>দৈনন্দিন চাহিদা ও স্বাস্থ্য</option>
+              <option>আর্থিক ও গুরুতর সমস্যা</option>
+            </select>
+          </div>
+          <input id="rTitle" required type="text" placeholder="সমস্যার শিরোনাম" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+          <textarea id="rDesc" required rows="3" placeholder="বিস্তারিত বিবরণ..." class="w-full border rounded-xl px-3 py-2.5 bg-slate-50"></textarea>
+          <input id="rImage" type="file" accept="image/*" class="w-full text-sm border rounded-xl p-2 bg-slate-50">
+          <input id="rName" type="text" placeholder="আপনার নাম (ঐচ্ছিক)" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+          <label class="flex items-center gap-2 text-sm text-slate-700">
+            <input id="rAnon" type="checkbox" class="w-4 h-4 accent-emerald-700">
+            <span>পরিচয় গোপন রাখুন</span>
+          </label>
+          <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-6 py-2.5 rounded-xl">মতামত জমা দিন</button>
+          <p id="reportMsg" class="text-sm text-emerald-700 font-semibold hidden">মতামত সংরক্ষিত হয়েছে!</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="sec-list" class="hidden space-y-5">
+      <button onclick="showSection('home')" class="text-sm text-emerald-700 font-semibold hover:underline">← হোমে ফিরে যান</button>
+      <div class="flex flex-wrap gap-3 items-center justify-between bg-white p-4 rounded-2xl border border-emerald-100">
+        <h2 class="text-xl font-bold text-emerald-900">প্রকাশিত মতামত তালিকা</h2>
+        <select id="filterWard" onchange="renderReports()" class="border rounded-xl px-3 py-1.5 text-sm bg-slate-50">
+          <option value="ALL">সকল ওয়ার্ড</option>
+          <option>ওয়ার্ড ১</option><option>ওয়ার্ড ২</option><option>ওয়ার্ড ৩</option>
+          <option>ওয়ার্ড ৪</option><option>ওয়ার্ড ৫</option><option>ওয়ার্ড ৬</option>
+          <option>ওয়ার্ড ৭</option><option>ওয়ার্ড ৮</option><option>ওয়ার্ড ৯</option>
+        </select>
+      </div>
+      <div id="reportsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <section id="sec-volunteer" class="hidden space-y-5">
+      <button onclick="showSection('home')" class="text-sm text-emerald-700 font-semibold hover:underline">← হোমে ফিরে যান</button>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100 max-w-2xl">
+        <h2 class="text-xl font-bold text-emerald-900 italic mb-3">বিভিন্ন উন্নয়ন কর্মকাণ্ডে যুক্ত হওয়ার ফর্ম</h2>
+        <form id="volForm" class="space-y-4">
+          <input id="vName" required type="text" placeholder="পূর্ণ নাম" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+          <input id="vPhone" required type="tel" placeholder="01XXXXXXXXX" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+          <input id="vAddress" required type="text" placeholder="গ্রাম ও ওয়ার্ড" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+          <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-6 py-2.5 rounded-xl">আবেদন জমা দিন</button>
+          <p id="volMsg" class="text-sm text-emerald-700 font-semibold hidden">আবেদন জমা হয়েছে!</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="sec-qr" class="hidden space-y-5">
+      <button onclick="showSection('home')" class="text-sm text-emerald-700 font-semibold hover:underline">← হোমে ফিরে যান</button>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-100 max-w-xl mx-auto text-center space-y-4">
+        <h2 class="text-xl font-bold text-emerald-900">ওয়ার্ডভিত্তিক QR কোড</h2>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <select id="qrWard" onchange="generateQR()" class="border rounded-xl px-3 py-2 bg-slate-50 text-sm">
+            <option value="সাধারণ">সকল ওয়ার্ড</option>
+            <option value="ওয়ার্ড-১">ওয়ার্ড ১</option><option value="ওয়ার্ড-২">ওয়ার্ড ২</option>
+            <option value="ওয়ার্ড-৩">ওয়ার্ড ৩</option><option value="ওয়ার্ড-৪">ওয়ার্ড ৪</option>
+            <option value="ওয়ার্ড-৫">ওয়ার্ড ৫</option><option value="ওয়ার্ড-৬">ওয়ার্ড ৬</option>
+            <option value="ওয়ার্ড-৭">ওয়ার্ড ৭</option><option value="ওয়ার্ড-৮">ওয়ার্ড ৮</option>
+            <option value="ওয়ার্ড-৯">ওয়ার্ড ৯</option>
+          </select>
+          <button onclick="downloadQR()" class="bg-emerald-700 text-white text-sm font-semibold px-5 py-2 rounded-xl">ডাউনলোড (PNG)</button>
+        </div>
+        <div class="flex justify-center p-4 bg-slate-50 rounded-2xl border mx-auto w-fit">
+          <div id="qrcode"></div>
+        </div>
+        <div id="qrLabel" class="text-xs font-semibold text-emerald-800"></div>
+      </div>
+    </section>
+
+    <section id="sec-admin" class="hidden space-y-5">
+      <button onclick="showSection('home')" class="text-sm text-emerald-700 font-semibold hover:underline">← হোমে ফিরে যান</button>
+      <div id="adminLoginBox" class="bg-white rounded-2xl p-6 shadow-sm border border-amber-200 max-w-md mx-auto space-y-4">
+        <h2 class="text-xl font-bold text-slate-900">অ্যাডমিন প্যানেল লগইন</h2>
+        <input id="adminPin" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড / পিন দিন" class="w-full border rounded-xl px-3 py-2.5 bg-slate-50">
+        <button onclick="loginAdmin()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 rounded-xl">লগইন করুন</button>
+        <p id="adminErr" class="text-xs text-red-600 hidden">পাসওয়ার্ড ভুল হয়েছে!</p>
+      </div>
+
+      <div id="adminContent" class="hidden space-y-6">
+        <div class="flex items-center justify-between bg-amber-50 border border-amber-200 p-4 rounded-2xl">
+          <h2 class="text-lg font-bold text-amber-950">অ্যাডমিন ড্যাশবোর্ড</h2>
+          <button onclick="logoutAdmin()" class="text-xs bg-white border px-3 py-1.5 rounded-lg font-semibold">লগআউট</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm space-y-3">
+            <h3 class="font-bold text-emerald-900">মেহেদী হাসান রাজিবের ছবি আপলোড</h3>
+            <input id="adminPhotoInput" type="file" accept="image/*" class="w-full text-sm border rounded-xl p-2 bg-slate-50">
+            <div class="flex gap-2">
+              <button onclick="saveCandidatePhoto()" class="bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-xl">ছবি সেভ করুন</button>
+              <button onclick="removeCandidatePhoto()" class="bg-slate-200 text-slate-800 text-sm font-semibold px-4 py-2 rounded-xl">মুছুন</button>
+            </div>
+            <p id="photoMsg" class="text-xs text-emerald-700 font-semibold hidden"></p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm space-y-3">
+            <h3 class="font-bold text-amber-900">অ্যাডমিন পাসওয়ার্ড / পিন পরিবর্তন</h3>
+            <input id="newAdminPin" type="password" placeholder="নতুন পাসওয়ার্ড / পিন" class="w-full border rounded-xl px-3 py-2 bg-slate-50 text-sm">
+            <button onclick="changeAdminPin()" class="bg-amber-500 text-white text-sm font-semibold px-4 py-2 rounded-xl">আপডেট করুন</button>
+            <p id="pinMsg" class="text-xs text-emerald-700 font-semibold hidden"></p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
+          <h3 class="font-bold text-emerald-900 mb-3">স্বেচ্ছাসেবক তালিকা</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b bg-slate-50">
+                  <th class="p-2.5">নাম</th><th class="p-2.5">মোবাইল</th><th class="p-2.5">বাড়ি</th><th class="p-2.5">তারিখ</th>
+                </tr>
+              </thead>
+              <tbody id="adminVolTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t py-4 text-center text-xs text-slate-500 mt-8 space-y-1">
+    <div>© বালিদিয়া ইউনিয়ন ডিজিটাল গণ-অংশগ্রহণ পোর্টাল • মহম্মদপুর, মাগুরা</div>
+    <div id="footerCredit" class="text-emerald-800 font-medium"></div>
+  </footer>
+
+  <!-- সব পেজের একদম নিচে ফিক্সড ছোট ক্রেডিট বার -->
+  <div id="fixedBottomCredit" class="fixed bottom-0 inset-x-0 bg-white/95 border-t py-1.5 px-4 text-center text-[11px] text-slate-600 z-30">
+    ক্রেডিট বাই মোঃ আইয়ুব আলী
+  </div>
+
+  <!-- Firebase Firestore Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
+    const FIXED_CONFIG = {
+      adminPin: '123456',
+      portalUrl: 'https://example.com/balidia-union',
+      defaultPhoto: 'candidate.jpg',
+      creditName: 'মোঃ আইয়ুব আলী',
+      creditPhone: ''
+    };
+
     const firebaseConfig = {
       apiKey: "AIzaSyD0028r3ak6lqAm7s4CHuQuZHd6hzfz0Cc",
       authDomain: "balidia-union-portal.firebaseapp.com",
@@ -178,225 +273,345 @@
       measurementId: "G-949ZTJ4C79"
     };
 
-    const DEFAULT_ADMIN_PASSWORD = "123456";
-
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
-    const adminConfigRef = db.collection("settings").doc("admin");
+    const adminDocRef = db.collection('settings').doc('admin');
 
-    let isAdminLoggedIn = sessionStorage.getItem("balidia_admin_ok") === "1";
-    const commentUnsubs = new Map();
-
-    // বর্তমান পাসওয়ার্ড Firestore থেকে পড়া (প্রথমবার 123456 সেট হয়ে যাবে)
-    async function getCurrentAdminPassword() {
-      const snap = await adminConfigRef.get();
-      if (!snap.exists || !snap.data().password) {
-        await adminConfigRef.set({
-          password: DEFAULT_ADMIN_PASSWORD,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        return DEFAULT_ADMIN_PASSWORD;
-      }
-      return String(snap.data().password);
-    }
+    let qrInstance = null;
+    let cachedAdminPin = FIXED_CONFIG.adminPin;
+    let reportsCache = [];
+    let volunteersCache = [];
+    let commentUnsubs = [];
 
     function getVoterKey() {
-      let key = localStorage.getItem("balidia_voter_key");
+      let key = localStorage.getItem('balidia_voter_key');
       if (!key) {
-        key = "v_" + Date.now() + "_" + Math.random().toString(36).slice(2);
-        localStorage.setItem("balidia_voter_key", key);
+        key = 'v_' + (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).slice(2)));
+        localStorage.setItem('balidia_voter_key', key);
       }
       return key;
     }
 
     function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
 
-    function syncAdminUI() {
-      document.getElementById("adminLoggedOut").style.display = isAdminLoggedIn ? "none" : "block";
-      document.getElementById("adminLoggedIn").style.display = isAdminLoggedIn ? "block" : "none";
-      renderAllComplaints();
+    async function loadAdminPin() {
+      try {
+        const snap = await adminDocRef.get();
+        if (snap.exists && snap.data().pin) {
+          cachedAdminPin = String(snap.data().pin);
+        } else {
+          await adminDocRef.set({ pin: FIXED_CONFIG.adminPin, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+          cachedAdminPin = FIXED_CONFIG.adminPin;
+        }
+      } catch (_) {
+        cachedAdminPin = localStorage.getItem('balidia_admin_pin') || FIXED_CONFIG.adminPin;
+      }
     }
 
-    document.getElementById("adminLoginBtn").addEventListener("click", async () => {
-      const pass = document.getElementById("adminPassword").value.trim();
-      const statusEl = document.getElementById("authStatus");
-      statusEl.textContent = "যাচাই হচ্ছে...";
+    function applyCredit() {
+      const label = FIXED_CONFIG.creditPhone
+        ? `ক্রেডিট বাই ${FIXED_CONFIG.creditName} • ${FIXED_CONFIG.creditPhone}`
+        : `ক্রেডিট বাই ${FIXED_CONFIG.creditName}`;
+      document.getElementById('footerCredit').textContent = label;
+      document.getElementById('fixedBottomCredit').textContent = label;
+    }
+
+    function applyCandidatePhoto() {
+      const saved = localStorage.getItem('balidia_candidate_photo');
+      const src = saved || FIXED_CONFIG.defaultPhoto;
+      const imgHtml = `<img src="${src}" class="w-full h-full object-cover" alt="মেহেদী হাসান রাজিব" onerror="this.parentElement.textContent='ম'">`;
+      document.getElementById('homeCandidateAvatar').innerHTML = imgHtml;
+      document.getElementById('candidateAvatar').innerHTML = imgHtml;
+    }
+
+    function saveCandidatePhoto() {
+      const file = document.getElementById('adminPhotoInput').files[0];
+      const msg = document.getElementById('photoMsg');
+      if (!file) { msg.textContent = 'আগে একটি ছবি নির্বাচন করুন।'; msg.classList.remove('hidden'); return; }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 600;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          try {
+            localStorage.setItem('balidia_candidate_photo', canvas.toDataURL('image/jpeg', 0.72));
+            applyCandidatePhoto();
+            msg.textContent = 'ছবি সেভ ও আপডেট হয়েছে!';
+          } catch (_) {
+            msg.textContent = 'ছবির সাইজ বেশি, অন্য ছবি দিন।';
+          }
+          msg.classList.remove('hidden');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCandidatePhoto() {
+      localStorage.removeItem('balidia_candidate_photo');
+      applyCandidatePhoto();
+      const msg = document.getElementById('photoMsg');
+      msg.textContent = 'কাস্টম ছবি মুছে ডিফল্টে ফেরা হয়েছে।';
+      msg.classList.remove('hidden');
+    }
+
+    async function changeAdminPin() {
+      const np = document.getElementById('newAdminPin').value.trim();
+      const msg = document.getElementById('pinMsg');
+      if (np.length < 4) { msg.textContent = 'কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন।'; msg.classList.remove('hidden'); return; }
       try {
-        const realPass = await getCurrentAdminPassword();
-        if (pass === realPass) {
-          isAdminLoggedIn = true;
-          sessionStorage.setItem("balidia_admin_ok", "1");
-          document.getElementById("adminPassword").value = "";
-          statusEl.textContent = "অ্যাডমিন লগইন সফল হয়েছে।";
-          syncAdminUI();
-        } else {
-          statusEl.textContent = "ভুল পাসওয়ার্ড!";
+        await adminDocRef.set({ pin: np, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        cachedAdminPin = np;
+        localStorage.setItem('balidia_admin_pin', np);
+        document.getElementById('newAdminPin').value = '';
+        msg.textContent = 'নতুন পাসওয়ার্ড সেট হয়েছে!';
+      } catch (_) {
+        msg.textContent = 'Firestore Rules চেক করুন।';
+      }
+      msg.classList.remove('hidden');
+    }
+
+    function showSection(id) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('sec-' + id).classList.remove('hidden');
+      if (id === 'list') renderReports();
+      if (id === 'qr') generateQR();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startRealtimeListeners() {
+      db.collection('complaints').orderBy('createdAt', 'desc').onSnapshot(async (snap) => {
+        const voterKey = getVoterKey();
+        reportsCache = await Promise.all(snap.docs.map(async (doc) => {
+          const d = doc.data();
+          const likeSnap = await doc.ref.collection('likes').doc(voterKey).get();
+          return {
+            id: doc.id,
+            ward: d.ward || '',
+            cat: d.cat || '',
+            title: d.title || '',
+            desc: d.desc || '',
+            author: d.author || 'স্থানীয় নাগরিক',
+            votes: d.votes || 0,
+            hasVoted: likeSnap.exists,
+            date: d.date || new Date().toLocaleDateString('bn-BD')
+          };
+        }));
+        if (!document.getElementById('sec-list').classList.contains('hidden')) {
+          renderReports();
         }
-      } catch (err) {
-        statusEl.textContent = "Firestore Rules চেক করুন (settings/admin পড়তে পারেনি)।";
-      }
-    });
+      });
 
-    document.getElementById("changePassBtn").addEventListener("click", async () => {
-      const statusEl = document.getElementById("authStatus");
-      if (!isAdminLoggedIn) return;
-      const newPass = prompt("নতুন অ্যাডমিন পাসওয়ার্ড লিখুন (কমপক্ষে ৪ অক্ষর):");
-      if (!newPass || newPass.trim().length < 4) {
-        statusEl.textContent = "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।";
-        return;
-      }
-      try {
-        await adminConfigRef.set({
-          password: newPass.trim(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      db.collection('volunteers').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+        volunteersCache = snap.docs.map(doc => {
+          const d = doc.data();
+          return {
+            name: d.name || '',
+            phone: d.phone || '',
+            address: d.address || '',
+            date: d.date || ''
+          };
         });
-        isAdminLoggedIn = false;
-        sessionStorage.removeItem("balidia_admin_ok");
-        alert("পাসওয়ার্ড পরিবর্তন হয়েছে! এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।");
-        statusEl.textContent = "পুরোনো পাসওয়ার্ড বাতিল হয়েছে।";
-        syncAdminUI();
-      } catch (err) {
-        statusEl.textContent = "পাসওয়ার্ড সেভ হয়নি—Firestore Rules Publish করুন।";
-      }
-    });
+        if (!document.getElementById('adminContent').classList.contains('hidden')) {
+          renderAdminVols();
+        }
+      });
+    }
 
-    document.getElementById("adminLogoutBtn").addEventListener("click", () => {
-      isAdminLoggedIn = false;
-      sessionStorage.removeItem("balidia_admin_ok");
-      document.getElementById("authStatus").textContent = "লগআউট হয়েছে।";
-      syncAdminUI();
-    });
-
-    document.getElementById("submitComplaintBtn").addEventListener("click", async () => {
-      const name = document.getElementById("citizenName").value.trim() || "নাগরিক";
-      const text = document.getElementById("complaintText").value.trim();
-      const statusEl = document.getElementById("complaintStatus");
-      if (!text) {
-        statusEl.textContent = "অনুগ্রহ করে অভিযোগ লিখুন।";
-        return;
-      }
-      await db.collection("complaints").add({
-        author: name,
-        text,
-        likeCount: 0,
+    document.getElementById('reportForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const isAnon = document.getElementById('rAnon').checked;
+      await db.collection('complaints').add({
+        ward: document.getElementById('rWard').value,
+        cat: document.getElementById('rCat').value,
+        title: document.getElementById('rTitle').value.trim(),
+        desc: document.getElementById('rDesc').value.trim(),
+        author: isAnon ? 'পরিচয় গোপন' : (document.getElementById('rName').value.trim() || 'স্থানীয় নাগরিক'),
+        votes: 0,
+        date: new Date().toLocaleDateString('bn-BD'),
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      document.getElementById("complaintText").value = "";
-      statusEl.textContent = "অভিযোগ জমা হয়েছে।";
+      this.reset();
+      const m = document.getElementById('reportMsg');
+      m.classList.remove('hidden');
+      setTimeout(() => m.classList.add('hidden'), 3000);
     });
 
-    function renderAllComplaints() {
-      const listEl = document.getElementById("complaintsList");
-      const voterKey = getVoterKey();
-
-      db.collection("complaints")
-        .orderBy("createdAt", "desc")
-        .onSnapshot(async (snap) => {
-          commentUnsubs.forEach((unsub) => unsub());
-          commentUnsubs.clear();
-
-          if (snap.empty) {
-            listEl.innerHTML = "<p>এখনও কোনো অভিযোগ নেই।</p>";
-            return;
-          }
-
-          const rows = await Promise.all(snap.docs.map(async (doc) => {
-            const d = doc.data();
-            const likedSnap = await doc.ref.collection("likes").doc(voterKey).get();
-            return { id: doc.id, data: d, liked: likedSnap.exists };
-          }));
-
-          listEl.innerHTML = rows.map(({ id, data, liked }) => `
-            <div class="complaint" id="complaint-${id}">
-              <div class="meta"><strong>${escapeHtml(data.author || "নাগরিক")}</strong></div>
-              <div>${escapeHtml(data.text || "")}</div>
-
-              <div class="actions-bar">
-                <button type="button" class="${liked ? "liked" : ""}" onclick="togglePostLike('${id}')">
-                  ${liked ? "লাইক ✓" : "লাইক"} (${data.likeCount || 0})
-                </button>
-              </div>
-
-              <div class="comments-box">
-                <strong>কমেন্টসমূহ</strong>
-                <div id="comments-list-${id}" style="margin-top:8px;">লোড হচ্ছে...</div>
-                <div class="row">
-                  <input id="comment-input-${id}" type="text" placeholder="${isAdminLoggedIn ? "অ্যাডমিন রিপ্লাই লিখুন..." : "একটা কমেন্ট লিখুন..."}" style="flex:1;min-width:180px;" />
-                  <button type="button" onclick="submitComment('${id}')">${isAdminLoggedIn ? "রিপ্লাই" : "কমেন্ট"}</button>
-                </div>
-              </div>
-            </div>
-          `).join("");
-
-          snap.docs.forEach((doc) => listenComments(doc.id));
-        });
+    function clearCommentListeners() {
+      commentUnsubs.forEach(unsub => unsub());
+      commentUnsubs = [];
     }
 
-    window.togglePostLike = async function(complaintId) {
+    function renderReports() {
+      clearCommentListeners();
+      const f = document.getElementById('filterWard').value;
+      const arr = reportsCache.filter(r => f === 'ALL' || r.ward === f);
+      const box = document.getElementById('reportsContainer');
+      if (!arr.length) {
+        box.innerHTML = '<div class="col-span-2 text-center py-8 text-slate-500">কোনো মতামত নেই।</div>';
+        return;
+      }
+      box.innerHTML = arr.map(r => `
+        <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm space-y-2">
+          <div class="flex gap-2 text-xs">
+            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">${escapeHtml(r.ward)}</span>
+            <span class="bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">${escapeHtml(r.cat)}</span>
+          </div>
+          <h3 class="font-bold text-slate-900">${escapeHtml(r.title)}</h3>
+          <p class="text-sm text-slate-600">${escapeHtml(r.desc)}</p>
+          <div class="flex items-center justify-between pt-2 border-t text-xs text-slate-500">
+            <span>${escapeHtml(r.author)} • ${escapeHtml(r.date)}</span>
+            <button onclick="voteReport('${r.id}')" class="${r.hasVoted ? 'bg-emerald-700 text-white' : 'bg-emerald-50 text-emerald-800'} px-2.5 py-1 rounded-lg font-semibold">👍 ${r.hasVoted ? 'সমর্থিত' : 'সমর্থন করুন'} (${r.votes})</button>
+          </div>
+          <div class="pt-3 border-t space-y-2">
+            <div class="text-xs font-semibold text-slate-700">মন্তব্যসমূহ</div>
+            <div id="comments-${r.id}" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-500">লোড হচ্ছে...</div>
+            <form onsubmit="addReportComment(event, '${r.id}')" class="flex gap-2 pt-1">
+              <input id="comment-input-${r.id}" type="text" required placeholder="একটি মন্তব্য লিখুন..." class="flex-1 border rounded-lg px-2.5 py-1.5 text-xs bg-slate-50">
+              <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">মন্তব্য</button>
+            </form>
+          </div>
+        </div>
+      `).join('');
+
+      arr.forEach(r => {
+        const unsub = db.collection('complaints').doc(r.id)
+          .collection('comments').orderBy('createdAt', 'asc')
+          .onSnapshot((snap) => {
+            const cBox = document.getElementById('comments-' + r.id);
+            if (!cBox) return;
+            if (snap.empty) {
+              cBox.innerHTML = '<div class="text-slate-400">এখনও কোনো মন্তব্য নেই।</div>';
+              return;
+            }
+            cBox.innerHTML = snap.docs.map(cDoc => {
+              const c = cDoc.data();
+              return `
+                <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                  <span class="font-semibold text-emerald-900">${escapeHtml(c.author || 'নাগরিক')}:</span>
+                  <span class="text-slate-700">${escapeHtml(c.text || '')}</span>
+                  <span class="text-[10px] text-slate-400 ml-1">${escapeHtml(c.date || '')}</span>
+                </div>
+              `;
+            }).join('');
+          });
+        commentUnsubs.push(unsub);
+      });
+    }
+
+    async function voteReport(id) {
       const voterKey = getVoterKey();
-      const postRef = db.collection("complaints").doc(complaintId);
-      const likeRef = postRef.collection("likes").doc(voterKey);
+      const postRef = db.collection('complaints').doc(id);
+      const likeRef = postRef.collection('likes').doc(voterKey);
 
       await db.runTransaction(async (tx) => {
         const [postSnap, likeSnap] = await Promise.all([tx.get(postRef), tx.get(likeRef)]);
         if (!postSnap.exists) return;
-        const count = postSnap.data().likeCount || 0;
+        const currentVotes = postSnap.data().votes || 0;
         if (likeSnap.exists) {
           tx.delete(likeRef);
-          tx.update(postRef, { likeCount: Math.max(0, count - 1) });
+          tx.update(postRef, { votes: Math.max(0, currentVotes - 1) });
         } else {
-          tx.set(likeRef, { at: firebase.firestore.FieldValue.serverTimestamp() });
-          tx.update(postRef, { likeCount: count + 1 });
+          tx.set(likeRef, { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          tx.update(postRef, { votes: currentVotes + 1 });
         }
       });
-    };
-
-    window.submitComment = async function(complaintId) {
-      const inputEl = document.getElementById(`comment-input-${complaintId}`);
-      const text = (inputEl?.value || "").trim();
-      if (!text) return;
-
-      await db.collection("complaints").doc(complaintId).collection("comments").add({
-        text,
-        isAdmin: isAdminLoggedIn,
-        authorLabel: isAdminLoggedIn ? "অ্যাডমিন" : "নাগরিক",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      inputEl.value = "";
-    };
-
-    function listenComments(complaintId) {
-      const container = document.getElementById(`comments-list-${complaintId}`);
-      if (!container) return;
-
-      const unsub = db.collection("complaints").doc(complaintId)
-        .collection("comments")
-        .orderBy("createdAt", "asc")
-        .onSnapshot((snap) => {
-          if (snap.empty) {
-            container.innerHTML = `<div class="meta">এখনও কোনো কমেন্ট নেই।</div>`;
-            return;
-          }
-          container.innerHTML = snap.docs.map((cDoc) => {
-            const c = cDoc.data();
-            return `
-              <div class="comment-item">
-                <strong>${escapeHtml(c.authorLabel || "নাগরিক")}</strong>
-                ${c.isAdmin ? '<span class="admin-badge">অ্যাডমিন</span>' : ""}
-                <div style="margin-top:4px;">${escapeHtml(c.text || "")}</div>
-              </div>
-            `;
-          }).join("");
-        });
-
-      commentUnsubs.set(complaintId, unsub);
     }
 
-    syncAdminUI();
+    async function addReportComment(e, id) {
+      e.preventDefault();
+      const input = document.getElementById('comment-input-' + id);
+      const text = (input && input.value || '').trim();
+      if (!text) return;
+      await db.collection('complaints').doc(id).collection('comments').add({
+        author: 'নাগরিক',
+        text,
+        date: new Date().toLocaleDateString('bn-BD'),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      input.value = '';
+    }
+
+    document.getElementById('volForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      await db.collection('volunteers').add({
+        name: document.getElementById('vName').value.trim(),
+        phone: document.getElementById('vPhone').value.trim(),
+        address: document.getElementById('vAddress').value.trim(),
+        date: new Date().toLocaleDateString('bn-BD'),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      this.reset();
+      const m = document.getElementById('volMsg');
+      m.classList.remove('hidden');
+      setTimeout(() => m.classList.add('hidden'), 3000);
+    });
+
+    async function loginAdmin() {
+      await loadAdminPin();
+      if (document.getElementById('adminPin').value.trim() === cachedAdminPin) {
+        document.getElementById('adminLoginBox').classList.add('hidden');
+        document.getElementById('adminContent').classList.remove('hidden');
+        document.getElementById('adminErr').classList.add('hidden');
+        renderAdminVols();
+      } else {
+        document.getElementById('adminErr').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      document.getElementById('adminContent').classList.add('hidden');
+      document.getElementById('adminLoginBox').classList.remove('hidden');
+      document.getElementById('adminPin').value = '';
+    }
+
+    function renderAdminVols() {
+      const tb = document.getElementById('adminVolTable');
+      tb.innerHTML = volunteersCache.length ? volunteersCache.map(v => `
+        <tr class="border-b">
+          <td class="p-2.5 font-medium">${escapeHtml(v.name)}</td>
+          <td class="p-2.5">${escapeHtml(v.phone)}</td>
+          <td class="p-2.5">${escapeHtml(v.address)}</td>
+          <td class="p-2.5 text-slate-500">${escapeHtml(v.date)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="4" class="p-4 text-center text-slate-500">কোনো আবেদন নেই।</td></tr>';
+    }
+
+    function generateQR() {
+      const ward = document.getElementById('qrWard').value;
+      const targetUrl = `${FIXED_CONFIG.portalUrl.split('#')[0]}#ward=${encodeURIComponent(ward)}`;
+      const container = document.getElementById('qrcode');
+      container.innerHTML = '';
+      qrInstance = new QRCode(container, { text: targetUrl, width: 220, height: 220, colorDark: '#065f46', colorLight: '#ffffff' });
+      document.getElementById('qrLabel').innerText = `বালিদিয়া ইউনিয়ন (${ward})`;
+    }
+
+    function downloadQR() {
+      const canvas = document.querySelector('#qrcode canvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `balidia-union-${document.getElementById('qrWard').value}-qr.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      applyCredit();
+      applyCandidatePhoto();
+      await loadAdminPin();
+      startRealtimeListeners();
+      showSection('home');
+    });
   </script>
 </body>
 </html>
